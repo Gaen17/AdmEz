@@ -26,17 +26,21 @@ data class Resumen(val ordenes:List<Orden>) {
 }
 class CuentaExistente : Exception()
 
+data class Lectura<T>(val validos:List<T>, val omitidos:Int=0)
+
+fun Servicio.valido() = nombre.isNotBlank() && nombre.length<=120 &&
+    tipo.isNotBlank() && tipo.length<=60 && descripcion.isNotBlank() &&
+    descripcion.length<=1000 && precio in 0.01..99999999.99
+
 interface Tienda {
-    fun pedidos(s:Sesion, todos:Boolean):kotlinx.coroutines.flow.Flow<List<Orden>>
+    fun pedidos(s:Sesion, todos:Boolean):kotlinx.coroutines.flow.Flow<Lectura<Orden>>
     suspend fun cambiarEstado(id:String,estado:String)
     suspend fun identificar(token:String, acceder:Boolean)
     suspend fun salir()
     suspend fun nombre(valor:String)
     suspend fun iniciar(): Sesion
-    suspend fun listar(): List<Servicio>
+    suspend fun listar(): Lectura<Servicio>
     suspend fun guardar(s: Servicio)
     suspend fun borrar(id: String)
     suspend fun comprar(p: Pedido): String
 }
-
-

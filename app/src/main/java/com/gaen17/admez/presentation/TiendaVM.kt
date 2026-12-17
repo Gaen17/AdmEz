@@ -3,7 +3,7 @@ package com.gaen17.admez.presentation
 import androidx.compose.runtime.*
 import androidx.lifecycle.*
 import com.gaen17.admez.domain.*
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.*
 
 class TiendaVM(private val tienda: Tienda) : ViewModel() {
     var lista by mutableStateOf(emptyList<Servicio>())
@@ -19,27 +19,36 @@ class TiendaVM(private val tienda: Tienda) : ViewModel() {
     var ordenes by mutableStateOf(emptyList<Orden>())
         private set
     var historial by mutableStateOf("Cargando pedidos…")
+    var omitidos by mutableStateOf(0)
+        private set
     var conflicto by mutableStateOf(false)
     private var escucha:kotlinx.coroutines.Job?=null
     private fun observar() {
         escucha?.cancel()
         ordenes=emptyList()
         historial="Cargando pedidos…"
-        val actual=sesion ?: return
+        val actual=sesion ?: run { historial="Sin sesión. Pulsa Actualizar."; return }
         val todos=admin
         escucha=viewModelScope.launch {
+            val espera=launch { delay(10_000); historial="Sin conexión o respuesta lenta. Pulsa Actualizar." }
             try {
                 tienda.pedidos(actual,todos).collect {
+                    espera.cancel()
                     if(sesion?.uid==actual.uid && admin==todos) {
-                        ordenes=it
-                        historial=if(it.isEmpty()) "Todavía no hay pedidos." else ""
+                        ordenes=it.validos
+                        historial=when {
+                            it.omitidos>0 -> "Datos parciales. Pedidos que no se pudieron leer: "+it.omitidos
+                            ordenes.isEmpty() -> "Todavía no hay pedidos."
+                            else -> ""
+                        }
                     }
                 }
             } catch(e:kotlinx.coroutines.CancellationException) { throw e }
             catch(e:Exception) {
+                registrar(e)
                 ordenes=emptyList()
                 historial="No se pudieron leer los pedidos. Pulsa Actualizar."
-            }
+            } finally { espera.cancel() }
         }
     }
     fun alternar(){
@@ -87,6 +96,10 @@ class TiendaVM(private val tienda: Tienda) : ViewModel() {
             else carrito.find { it.servicio.id == a.id }
         }
     }
+    private fun registrar(e:Exception) {
+        if(e is CancellationException) throw e
+        java.util.logging.Logger.getLogger("TiendaVM").warning("Operación fallida: "+e.javaClass.simpleName)
+    }
     private fun ejecutar(accion: suspend () -> Unit) {
         if (ocupado) return
         ocupado = true
@@ -94,32 +107,41 @@ class TiendaVM(private val tienda: Tienda) : ViewModel() {
         viewModelScope.launch {
             try { accion() }
             catch (e: Exception) {
+                registrar(e)
                 aviso = "No se pudo completar. Revisa tu conexión, los permisos y actualiza el catálogo."
             } finally { ocupado = false }
         }
     }
     private suspend fun consultar() {
         error = true
-        lista = tienda.listar()
-        carrito = carrito.filter { it.servicio in lista }
+        val lote=tienda.listar()
+        lista=lote.validos
+        omitidos=lote.omitidos
+        val anterior=carrito
+        val porId=lista.associateBy { it.id }
+        carrito=anterior.mapNotNull { item ->
+            porId[item.servicio.id]?.let { item.copy(servicio=it) }
+        }
+        if(anterior!=carrito) aviso=when {
+            anterior.size!=carrito.size -> "Se retiraron servicios no disponibles. Revisa el nuevo total antes de confirmar."
+            else -> "Cambió el catálogo. Revisa los precios y el total antes de confirmar."
+        }
         error = false
         try { sesion = tienda.iniciar(); observar() }
-        catch (e: Exception) { sesion=null; observar(); aviso = "Catálogo en modo lectura. No se pudo iniciar sesión. Pulsa Actualizar para reintentar." }
+        catch (e: Exception) { registrar(e); sesion=null; observar(); aviso = "Catálogo en modo lectura. No se pudo iniciar sesión. Pulsa Actualizar para reintentar." }
     }
     fun cargar() = ejecutar { consultar() }
-    fun guardar(s: Servicio, eliminar: Boolean) = ejecutar {
+    fun guardar(s: Servicio, eliminar: Boolean, alGuardar:()->Unit = {}) = ejecutar {
         check(admin)
         if (eliminar) tienda.borrar(s.id) else tienda.guardar(s)
+        alGuardar()
         consultar()
-        aviso = "Catálogo actualizado"
+        if(aviso.isEmpty()) aviso = "Catálogo actualizado"
     }
     fun comprar() = ejecutar {
-        check(sesion != null && !admin)
+        check(sesion != null && !admin && !error && carrito.isNotEmpty())
         val id = tienda.comprar(Pedido(carrito))
         carrito = emptyList()
         aviso = "Pedido registrado · " + id
     }
 }
-
-
-

@@ -6,7 +6,7 @@ Una tienda Android para pequeños negocios que necesitan controlar su inventario
 
 <p align="center"><img src="docs/catalogo.png" alt="Propuesta visual del catálogo en los modos claro y oscuro" width="670"></p>
 
-*Diseño de referencia del catálogo. La navegación de la versión 1.4 cambia según el rol.*
+*Diseño de referencia del catálogo. La navegación de la versión 1.5 cambia según el rol.*
 
 ## Un pedido, dos vistas
 
@@ -58,9 +58,17 @@ Abre la app e inicia sesión con Google en Perfil. Identifica tu propio UID veri
 
 Prueba con otro usuario y comprueba que solo ve sus propios pedidos. La vista de cliente de un administrador cambia la interfaz, pero mantiene la identidad autenticada. Una sesión anónima sin vincular puede perderse al desinstalar la aplicación.
 
+## Versión 1.5
+
+Al actualizar el catálogo se conserva la cantidad de cada servicio por identificador. Si hay cambios en el precio o se retira un servicio, se pide revisar el carrito. La transacción comprueba de nuevo los datos antes de guardar el pedido.
+
+Las lecturas aíslan los registros inválidos y señalan los resultados parciales. El historial informa si la primera respuesta tarda más de diez segundos y sigue escuchando. El formulario valida los límites de Firestore y conserva los campos ante un error de escritura.
+
+La navegación usa fundidos y desplazamientos breves. Los controles de cantidad tienen etiquetas accesibles y se animan el total, las unidades y el icono del carrito.
+
 ## Validación y alcance
 
-Las [pruebas unitarias](app/src/test/java/com/gaen17/admez) cubren importes, cantidades, pedidos vacíos, ventas, pendientes y cancelaciones. El flujo admite hasta cinco servicios distintos y 99 unidades por línea. Los estados finales son completado y cancelado.
+Las [pruebas unitarias](app/src/test/java/com/gaen17/admez) cubren importes, cantidades, pedidos vacíos, ventas, pendientes, cancelaciones, cambios de precio, fallos de compra y recuperación de la conexión simulada. El flujo admite hasta cinco servicios distintos y 99 unidades por línea. Los estados finales son completado y cancelado.
 
 Esta versión está pensada para un catálogo pequeño. Antes de operar a gran escala conviene paginar los pedidos, trasladar las agregaciones al servidor y configurar App Check, límites de uso y alertas de consumo.
 
