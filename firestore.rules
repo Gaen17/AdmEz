@@ -1,0 +1,58 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function admin() {
+      return request.auth != null &&
+        get(/databases/$(database)/documents/administradores/$(request.auth.uid)).data.activo == true;
+    }
+    match /administradores/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+    match /servicios/{id} {
+      allow read: if true;
+      allow delete: if admin();
+      allow create, update: if admin() && valido(request.resource.data);
+      function valido(s) {
+        return s.keys().hasOnly(['nombre','tipo','descripcion','precio']) &&
+          s.nombre is string && s.nombre.size() > 0 && s.nombre.size() <= 120 &&
+          s.tipo is string && s.tipo.size() > 0 && s.tipo.size() <= 60 &&
+          s.descripcion is string && s.descripcion.size() > 0 && s.descripcion.size() <= 1000 &&
+          s.precio is number && s.precio >= 0.01 && s.precio <= 99999999.99;
+      }
+    }
+    match /perfiles/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid &&
+        request.resource.data.keys().hasOnly(['nombre']) &&
+        request.resource.data.nombre is string && request.resource.data.nombre.size() > 0 &&
+        request.resource.data.nombre.size() <= 50;
+    }
+    match /pedidos/{pedido} {
+      function importe(items,i) {
+        return items.size() <= i ? 0 : linea(items[i]);
+      }
+      function linea(item) {
+        let s = get(/databases/$(database)/documents/servicios/$(item.id)).data;
+        return item.keys().hasOnly(['id','nombre','precio','cantidad']) &&
+          item.id is string && item.id.matches('[^/]+') &&
+          item.nombre == s.nombre && item.precio == s.precio &&
+          item.cantidad is int && item.cantidad >= 1 && item.cantidad <= 99
+          ? math.round(s.precio * 100) * item.cantidad : -100000000000000;
+      }
+      function valido(p) {
+        let items = p.items;
+        return p.keys().hasOnly(['cliente','items','total','estado','fecha']) &&
+          p.cliente == request.auth.uid && p.estado == 'pendiente' && p.fecha == request.time &&
+          items is list && items.size() >= 1 && items.size() <= 5 &&
+          p.total is number && p.total > 0 &&
+          p.total == (importe(items,0)+importe(items,1)+importe(items,2)+importe(items,3)+importe(items,4)) / 100.0;
+      }
+      allow create: if request.auth != null && valido(request.resource.data);
+      allow read: if request.auth != null && (resource.data.cliente == request.auth.uid || admin());
+      allow update: if admin() && resource.data.estado == 'pendiente' &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado']) &&
+        request.resource.data.estado in ['completado', 'cancelado'];
+    }
+  }
+}
+
