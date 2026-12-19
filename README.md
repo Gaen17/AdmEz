@@ -1,5 +1,15 @@
 # AdmEz
 
+## Descargar
+
+**[AdmEz 1.5 (APK) en Releases](https://github.com/Gaen17/AdmEz/releases/latest)**. Requiere Android 12L (API 32) o posterior y conexión a internet.
+
+1. Desde el teléfono, abre el enlace y descarga `AdmEz-1.5.apk` en la sección **Assets**.
+2. Abre el archivo descargado. Si Android lo pide, permite que tu navegador instale aplicaciones desconocidas.
+3. Pulsa **Instalar**.
+
+Si tienes instalada una versión de depuración, Android no permite instalar este APK encima. Desinstalarla borra la sesión anónima y sus pedidos dejan de ser visibles.
+
 Una tienda Android para pequeños negocios que necesitan controlar su inventario, revisar ventas o contratar una asesoría. El cliente arma un pedido y sigue su estado. El administrador mantiene el catálogo y revisa la demanda desde la misma aplicación.
 
 **Kotlin · Jetpack Compose · Material 3 · Firebase Authentication · Cloud Firestore**
