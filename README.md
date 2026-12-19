@@ -4,9 +4,13 @@ Una tienda Android para pequeños negocios que necesitan controlar su inventario
 
 **Kotlin · Jetpack Compose · Material 3 · Firebase Authentication · Cloud Firestore**
 
-<p align="center"><img src="docs/catalogo.png" alt="Propuesta visual del catálogo en los modos claro y oscuro" width="670"></p>
+<p align="center">
+  <img src="docs/cliente.png" alt="Catálogo en la vista de cliente" width="240">
+  <img src="docs/carrito.png" alt="Carrito con el total del pedido" width="240">
+  <img src="docs/admin.png" alt="Panel de administración con ventas y pedidos" width="240">
+</p>
 
-*Diseño de referencia del catálogo. La navegación de la versión 1.5 cambia según el rol.*
+*Capturas de la versión 1.5: catálogo, carrito y panel de administración.*
 
 ## Un pedido, dos vistas
 
